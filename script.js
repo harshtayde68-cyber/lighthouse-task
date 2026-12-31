@@ -1,1 +1,62 @@
-let remaining=1500, interval=null;const display=document.getElementById('display'),statusText=document.getElementById('status'),toggle=document.getElementById('toggle');function render(){display.textContent=`${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`}function toggleTimer(){if(interval){clearInterval(interval);interval=null;toggle.textContent='▶';statusText.textContent='Paused.';return}if(!remaining)remaining=1500;toggle.textContent='Ⅱ';statusText.textContent='Keep going.';interval=setInterval(()=>{remaining--;render();if(!remaining){clearInterval(interval);interval=null;toggle.textContent='▶';statusText.textContent='Session complete!'}},1000)}function resetTimer(){clearInterval(interval);interval=null;remaining=1500;render();toggle.textContent='▶';statusText.textContent='Ready when you are.'}
+'use strict';
+
+const duration = 25 * 60 * 1000;
+const display = document.getElementById('display');
+const statusText = document.getElementById('status');
+const toggle = document.getElementById('toggle');
+const reset = document.getElementById('reset');
+
+let remaining = duration;
+let deadline = 0;
+let interval = null;
+
+function render() {
+  const total = Math.ceil(remaining / 1000);
+  display.textContent = String(Math.floor(total / 60)).padStart(2, '0') + ':' +
+    String(total % 60).padStart(2, '0');
+}
+
+function stop() {
+  clearInterval(interval);
+  interval = null;
+}
+
+function setToggle(running, label) {
+  toggle.textContent = running ? 'Ⅱ' : '▶';
+  toggle.setAttribute('aria-label', label);
+}
+
+function tick() {
+  remaining = Math.max(0, deadline - Date.now());
+  render();
+  if (remaining === 0) {
+    stop();
+    setToggle(false, 'Start new focus timer');
+    statusText.textContent = 'Session complete!';
+  }
+}
+
+toggle.addEventListener('click', () => {
+  if (interval !== null) {
+    tick();
+    if (remaining === 0) return;
+    stop();
+    setToggle(false, 'Resume focus timer');
+    statusText.textContent = 'Paused.';
+    return;
+  }
+  if (remaining === 0) remaining = duration;
+  deadline = Date.now() + remaining;
+  setToggle(true, 'Pause focus timer');
+  statusText.textContent = 'Keep going.';
+  tick();
+  interval = setInterval(tick, 250);
+});
+
+reset.addEventListener('click', () => {
+  stop();
+  remaining = duration;
+  render();
+  setToggle(false, 'Start focus timer');
+  statusText.textContent = 'Ready when you are.';
+});
